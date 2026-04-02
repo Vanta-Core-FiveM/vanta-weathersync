@@ -1,4 +1,4 @@
-local Translations = {
+Locales['pt'] = {
     weather = {
         now_frozen = 'O clima está agora congelado.',
         now_unfrozen = 'O clima já não está congelado.',
@@ -55,8 +55,3 @@ local Translations = {
         blackoutcommand = 'Alternar modo apagão.',
     },
 }
-
-Lang = Lang or Locale:new({
-    phrases = Translations,
-    warnOnMissing = true
-})

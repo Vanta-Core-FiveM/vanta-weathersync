@@ -1,12 +1,29 @@
 --[[
     JC-EnvironmentSync | Framework Bridge (Shared)
     Auto-detects: QBCore, ESX, Qbox, or Standalone
+    Supports Config.Framework override
 ]]
 
 Bridge = {}
+Locales = {}  -- Populated by locales/*.lua, then selected by shared/init.lua
 
+--------------------------------------------------------------------
+-- Framework Detection
+--------------------------------------------------------------------
 ---@return string 'qbcore' | 'esx' | 'qbox' | 'standalone'
 function Bridge.Detect()
+    -- Allow manual override via config
+    local override = Config.Framework
+    if override and override ~= 'auto' then
+        local valid = { qbcore = true, esx = true, qbox = true, standalone = true }
+        if valid[override] then
+            return override
+        else
+            print(('[^1JC-EnvironmentSync^0] Invalid Config.Framework value: ^3%s^0 — falling back to auto-detect'):format(tostring(override)))
+        end
+    end
+
+    -- Auto-detect
     if GetResourceState('qb-core') == 'started' then
         return 'qbcore'
     elseif GetResourceState('qbx_core') == 'started' then
@@ -19,16 +36,14 @@ end
 
 Bridge.Framework = Bridge.Detect()
 
-print(('[^2JC-EnvironmentSync^0] Framework detected: ^3%s^0'):format(Bridge.Framework))
+print(('[^2JC-EnvironmentSync^0] Framework: ^3%s^0'):format(Bridge.Framework))
 
---------------------------------------------------------------------------------
--- Locale fallback
+--------------------------------------------------------------------
+-- Locale Fallback
 -- QBCore & Qbox provide Locale:new via @qb-core/shared/locale.lua
--- For ESX / Standalone we create a minimal drop-in replacement so the
--- locales/*.lua files still work without modification.
---------------------------------------------------------------------------------
+-- For ESX / Standalone we create a minimal drop-in replacement.
+--------------------------------------------------------------------
 if not Locale then
-    -- Minimal Locale class that is API-compatible with QBCore's version
     Locale = {}
     Locale.__index = Locale
 
@@ -40,7 +55,6 @@ if not Locale then
     end
 
     function Locale:t(key, vars)
-        -- key is dot-notated e.g. 'weather.updated'
         local parts = {}
         for part in key:gmatch('[^%.]+') do
             parts[#parts + 1] = part
@@ -63,7 +77,6 @@ if not Locale then
             return key
         end
 
-        -- Handle variable substitution  %{varname}
         if vars and type(result) == 'string' then
             for k, v in pairs(vars) do
                 result = result:gsub('%%{' .. k .. '}', tostring(v))
@@ -74,5 +87,76 @@ if not Locale then
     end
 end
 
--- If Lang doesn't exist yet (it gets created by locales/*.lua after this file),
--- we don't need to do anything here — the locale files will create it.
+--------------------------------------------------------------------
+-- Config Validation (#3)
+--------------------------------------------------------------------
+function Bridge.ValidateConfig()
+    local warnings = {}
+
+    -- Time multiplier
+    local tm = tonumber(Config.TimeMultiplier)
+    if not tm or tm <= 0 then
+        warnings[#warnings + 1] = ('TimeMultiplier is %s — must be > 0. Defaulting to 20.'):format(tostring(Config.TimeMultiplier))
+        Config.TimeMultiplier = 20
+    end
+
+    -- Start weather
+    local sw = (Config.StartWeather or ''):upper()
+    if sw == '' then
+        warnings[#warnings + 1] = 'StartWeather is empty — defaulting to EXTRASUNNY.'
+        Config.StartWeather = 'EXTRASUNNY'
+    else
+        local found = false
+        for _, w in ipairs(Config.AvailableWeatherTypes or {}) do
+            if w == sw then found = true break end
+        end
+        if not found then
+            warnings[#warnings + 1] = ('StartWeather "%s" is not in AvailableWeatherTypes — it may not work as expected.'):format(sw)
+        end
+    end
+
+    -- BaseTime
+    local bt = tonumber(Config.BaseTime)
+    if not bt then
+        warnings[#warnings + 1] = ('BaseTime is "%s" — must be a number. Defaulting to 8.'):format(tostring(Config.BaseTime))
+        Config.BaseTime = 8
+    end
+
+    -- NewWeatherTimer
+    local nwt = tonumber(Config.NewWeatherTimer)
+    if not nwt or nwt <= 0 then
+        warnings[#warnings + 1] = ('NewWeatherTimer is %s — must be > 0. Defaulting to 30.'):format(tostring(Config.NewWeatherTimer))
+        Config.NewWeatherTimer = 30
+    end
+
+    -- AdminTimeTransitionSeconds
+    local atts = tonumber(Config.AdminTimeTransitionSeconds)
+    if not atts or atts <= 0 then
+        warnings[#warnings + 1] = ('AdminTimeTransitionSeconds is %s — must be > 0. Defaulting to 30.'):format(tostring(Config.AdminTimeTransitionSeconds))
+        Config.AdminTimeTransitionSeconds = 30
+    end
+
+    -- Temperature unit
+    local tu = Config.TemperatureUnit
+    if tu ~= 'F' and tu ~= 'C' then
+        warnings[#warnings + 1] = ('TemperatureUnit is "%s" — must be "F" or "C". Defaulting to "F".'):format(tostring(tu))
+        Config.TemperatureUnit = 'F'
+    end
+
+    -- Locale
+    local loc = Config.Locale
+    if type(loc) ~= 'string' or loc == '' then
+        warnings[#warnings + 1] = 'Locale is empty — defaulting to "en".'
+        Config.Locale = 'en'
+    end
+
+    -- Print warnings
+    if #warnings > 0 then
+        print('[^3JC-EnvironmentSync^0] Config validation warnings:')
+        for _, w in ipairs(warnings) do
+            print(('  ^1⚠^0 %s'):format(w))
+        end
+    end
+end
+
+Bridge.ValidateConfig()

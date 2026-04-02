@@ -55,6 +55,56 @@ local function broadcastTime()
 end
 
 --------------------------------------------------------------------
+-- Temperature System (#8)
+--------------------------------------------------------------------
+local WEATHER_TEMP_RANGES = {
+    EXTRASUNNY = { min = 85,  max = 110 },
+    CLEAR      = { min = 65,  max = 90  },
+    CLOUDS     = { min = 55,  max = 75  },
+    OVERCAST   = { min = 50,  max = 68  },
+    RAIN       = { min = 48,  max = 62  },
+    CLEARING   = { min = 55,  max = 72  },
+    THUNDER    = { min = 45,  max = 58  },
+    SMOG       = { min = 62,  max = 88  },
+    FOGGY      = { min = 42,  max = 58  },
+    SNOW       = { min = 18,  max = 32  },
+    SNOWLIGHT  = { min = 22,  max = 35  },
+    BLIZZARD   = { min = -5,  max = 20  },
+    XMAS       = { min = 15,  max = 32  },
+    NEUTRAL    = { min = 60,  max = 78  },
+}
+
+--- Calculate the current temperature in Fahrenheit based on weather + time of day
+---@return number temperature in the unit specified by Config.TemperatureUnit
+local function calculateTemperature()
+    local range = WEATHER_TEMP_RANGES[CurrentWeather] or { min = 60, max = 80 }
+
+    -- Get current hour (0-23) from the time system
+    local totalSeconds = baseTime + timeOffset
+    local hour = math.floor((totalSeconds / 3600) % 24)
+
+    -- Temperature curve: coldest at 5 AM, warmest at 3 PM (15:00)
+    -- Uses a cosine wave shifted so peak=15, trough=3 (offset by 12 hours)
+    local radians = ((hour - 15) / 24) * (2 * math.pi)
+    local factor = (1 - math.cos(radians)) / 2  -- 0 at hour 15 (warmest), 1 at hour 3 (coldest)
+
+    -- Invert: factor 0 = max temp, factor 1 = min temp
+    local tempF = range.max - (range.max - range.min) * factor
+
+    -- Add a small random variance (±2°F) for realism, but deterministic per-minute
+    local minuteSeed = math.floor(totalSeconds / 60)
+    math.randomseed(minuteSeed)
+    tempF = tempF + (math.random() * 4 - 2)
+    math.randomseed(os.time()) -- restore random seed
+
+    if Config.TemperatureUnit == 'C' then
+        return math.floor((tempF - 32) * 5 / 9 + 0.5)
+    end
+
+    return math.floor(tempF + 0.5)
+end
+
+--------------------------------------------------------------------
 -- Weather progression
 --------------------------------------------------------------------
 local function nextWeatherStage()
@@ -208,6 +258,16 @@ RegisterNetEvent('JC-environmentsync:server:RequestStateSync', function()
     local src = getSource(source)
     TriggerClientEvent('JC-environmentsync:client:SyncWeather', src, CurrentWeather, blackout, blackoutVehicle)
     TriggerClientEvent('JC-environmentsync:client:SyncTime', src, baseTime, timeOffset, freezeTime)
+end)
+
+-- (#9) Immediate sync on first spawn — push state as soon as a player fully joins
+AddEventHandler('playerJoining', function()
+    local src = source
+    -- Small delay to ensure the client is ready to receive events
+    SetTimeout(1000, function()
+        TriggerClientEvent('JC-environmentsync:client:SyncWeather', src, CurrentWeather, blackout, blackoutVehicle)
+        TriggerClientEvent('JC-environmentsync:client:SyncTime', src, baseTime, timeOffset, freezeTime)
+    end)
 end)
 
 RegisterNetEvent('JC-environmentsync:server:setWeather', function(weather)
@@ -425,6 +485,44 @@ CreateThread(function()
 end)
 
 --------------------------------------------------------------------
+-- Version Check (#4)
+--------------------------------------------------------------------
+CreateThread(function()
+    if not Config.VersionCheck then return end
+    local repo = Config.GitHubRepo or 'JustCole/JC-EnvironmentSync'
+    local currentVersion = GetResourceMetadata(GetCurrentResourceName(), 'version', 0) or '0.0.0'
+
+    PerformHttpRequest(('https://api.github.com/repos/%s/releases/latest'):format(repo), function(status, response)
+        if status ~= 200 then
+            print(('[^3JC-EnvironmentSync^0] Version check failed (HTTP %s)'):format(tostring(status)))
+            return
+        end
+
+        local data = json.decode(response)
+        if not data or not data.tag_name then
+            print('[^3JC-EnvironmentSync^0] Version check failed — could not parse response.')
+            return
+        end
+
+        local latestVersion = data.tag_name:gsub('^v', '')
+
+        if latestVersion == currentVersion then
+            print(('[^2JC-EnvironmentSync^0] You are running the latest version (^2%s^0)'):format(currentVersion))
+        else
+            print('')
+            print('^3╔══════════════════════════════════════════════╗^0')
+            print('^3║     JC-EnvironmentSync — Update Available    ║^0')
+            print('^3╠══════════════════════════════════════════════╣^0')
+            print(( '^3║^0  Current: ^1%s^0'):format(currentVersion))
+            print(( '^3║^0  Latest:  ^2%s^0'):format(latestVersion))
+            print(( '^3║^0  Download: ^5https://github.com/%s/releases^0'):format(repo))
+            print('^3╚══════════════════════════════════════════════╝^0')
+            print('')
+        end
+    end, 'GET', '', { ['User-Agent'] = 'JC-EnvironmentSync', ['Accept'] = 'application/vnd.github.v3+json' })
+end)
+
+--------------------------------------------------------------------
 -- Exports
 --------------------------------------------------------------------
 exports('nextWeatherStage', nextWeatherStage)
@@ -438,3 +536,20 @@ exports('getWeatherState', function() return CurrentWeather end)
 exports('getBlackoutState', function() return blackout end)
 exports('getBlackoutVehicleState', function() return blackoutVehicle end)
 exports('getTimeFreezeState', function() return freezeTime end)
+
+-- Temperature exports (#8)
+exports('getTemperature', function()
+    if not Config.EnableTemperature then return nil end
+    return calculateTemperature()
+end)
+
+exports('getTemperatureUnit', function()
+    return Config.TemperatureUnit or 'F'
+end)
+
+exports('getTemperatureFormatted', function()
+    if not Config.EnableTemperature then return 'N/A' end
+    local temp = calculateTemperature()
+    local unit = Config.TemperatureUnit or 'F'
+    return ('%d°%s'):format(temp, unit)
+end)

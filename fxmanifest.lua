@@ -13,6 +13,7 @@ shared_scripts {
     'config.lua',
     'shared/bridge.lua',
     'locales/*.lua',
+    'shared/init.lua',
 }
 
 server_scripts {

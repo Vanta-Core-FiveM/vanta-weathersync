@@ -132,6 +132,15 @@ Bridge.OnPlayerLoaded(function()
     TriggerServerEvent('JC-environmentsync:server:RequestStateSync')
 end)
 
+-- (#9) Backup sync: also request state when the resource starts on the client
+-- Covers mid-session resource restarts and standalone mode edge cases
+AddEventHandler('onClientResourceStart', function(resourceName)
+    if resourceName == GetCurrentResourceName() then
+        Wait(500)
+        TriggerServerEvent('JC-environmentsync:server:RequestStateSync')
+    end
+end)
+
 RegisterNetEvent('JC-environmentsync:client:EnableSync', function()
     disable = false
     TriggerServerEvent('JC-environmentsync:server:RequestStateSync')

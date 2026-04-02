@@ -1,6 +1,15 @@
 Config = {}
 
 --------------------------------------------------------------------
+-- FRAMEWORK & LOCALE
+--------------------------------------------------------------------
+-- 'auto' = auto-detect | 'qbcore' | 'esx' | 'qbox' | 'standalone'
+Config.Framework = 'auto'
+
+-- Which locale file to use: 'en', 'es', 'pt', 'fr', 'de', 'it', 'nl', 'pl', 'tr', 'ja', 'zh'
+Config.Locale = 'en'
+
+--------------------------------------------------------------------
 -- WEATHER SETTINGS
 --------------------------------------------------------------------
 Config.DynamicWeather = true
@@ -48,7 +57,23 @@ Config.SYNC_SMOOTH_START_THRESHOLD = 60
 Config.SYNC_SNAP_THRESHOLD_SECONDS = 1800
 
 --------------------------------------------------------------------
--- AVAILABLE WEATHER TYPES (HALLOWEEN REMOVED)
+-- TEMPERATURE SYSTEM
+--------------------------------------------------------------------
+-- Enable temperature calculation (accessible via exports)
+Config.EnableTemperature = true
+
+-- 'F' = Fahrenheit, 'C' = Celsius
+Config.TemperatureUnit = 'F'
+
+--------------------------------------------------------------------
+-- VERSION CHECK
+--------------------------------------------------------------------
+-- Automatically check GitHub for updates on server start
+Config.VersionCheck = true
+Config.GitHubRepo = 'JustCole/JC-EnvironmentSync'
+
+--------------------------------------------------------------------
+-- AVAILABLE WEATHER TYPES
 --------------------------------------------------------------------
 Config.AvailableWeatherTypes = {
     'CLEAR',
