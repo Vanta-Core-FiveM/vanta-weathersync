@@ -486,25 +486,28 @@ end)
 
 --------------------------------------------------------------------
 -- Version Check (#4)
+-- Fetches a plain-text URL that returns the latest version string.
+-- Host the URL anywhere: GitHub Gist, Pastebin, your own domain, etc.
 --------------------------------------------------------------------
 CreateThread(function()
     if not Config.VersionCheck then return end
-    local repo = Config.GitHubRepo or 'JustCole/JC-EnvironmentSync'
+
+    -- Hardcoded: not exposed in config.lua (escrow-safe)
+    local VERSION_URL = 'https://gist.githubusercontent.com/Just-Cole/178d8634394394e400bc4cc6775aeb90/raw'
     local currentVersion = GetResourceMetadata(GetCurrentResourceName(), 'version', 0) or '0.0.0'
 
-    PerformHttpRequest(('https://api.github.com/repos/%s/releases/latest'):format(repo), function(status, response)
-        if status ~= 200 then
+    PerformHttpRequest(VERSION_URL, function(status, response)
+        if status ~= 200 or not response then
             print(('[^3JC-EnvironmentSync^0] Version check failed (HTTP %s)'):format(tostring(status)))
             return
         end
 
-        local data = json.decode(response)
-        if not data or not data.tag_name then
-            print('[^3JC-EnvironmentSync^0] Version check failed — could not parse response.')
+        local latestVersion = response:gsub('%s+', '') -- trim whitespace/newlines
+
+        if latestVersion == '' then
+            print('[^3JC-EnvironmentSync^0] Version check failed — empty response.')
             return
         end
-
-        local latestVersion = data.tag_name:gsub('^v', '')
 
         if latestVersion == currentVersion then
             print(('[^2JC-EnvironmentSync^0] You are running the latest version (^2%s^0)'):format(currentVersion))
@@ -515,11 +518,10 @@ CreateThread(function()
             print('^3╠══════════════════════════════════════════════╣^0')
             print(( '^3║^0  Current: ^1%s^0'):format(currentVersion))
             print(( '^3║^0  Latest:  ^2%s^0'):format(latestVersion))
-            print(( '^3║^0  Download: ^5https://github.com/%s/releases^0'):format(repo))
             print('^3╚══════════════════════════════════════════════╝^0')
             print('')
         end
-    end, 'GET', '', { ['User-Agent'] = 'JC-EnvironmentSync', ['Accept'] = 'application/vnd.github.v3+json' })
+    end, 'GET')
 end)
 
 --------------------------------------------------------------------

@@ -68,9 +68,8 @@ Config.TemperatureUnit = 'F'
 --------------------------------------------------------------------
 -- VERSION CHECK
 --------------------------------------------------------------------
--- Automatically check GitHub for updates on server start
+-- Check for updates on server start
 Config.VersionCheck = true
-Config.GitHubRepo = 'JustCole/JC-EnvironmentSync'
 
 --------------------------------------------------------------------
 -- AVAILABLE WEATHER TYPES
