@@ -109,24 +109,31 @@ end
 --------------------------------------------------------------------
 local function nextWeatherStage()
     if CurrentWeather == "CLEAR" or CurrentWeather == "CLOUDS" or CurrentWeather == "EXTRASUNNY" or CurrentWeather == "NEUTRAL" then
-        CurrentWeather = (math.random(1, 5) > 2) and "CLEARING" or "OVERCAST"
+        local roll = math.random(1, 100)
+        -- Give a much higher chance to stay in nice weather
+        if roll <= 40 then
+            CurrentWeather = "EXTRASUNNY"
+        elseif roll <= 75 then
+            CurrentWeather = "CLEAR"
+        elseif roll <= 90 then
+            CurrentWeather = "CLOUDS"
+        else
+            -- Only 10% chance to transition to bad weather
+            CurrentWeather = (math.random(1, 2) == 1) and "OVERCAST" or "CLEARING"
+        end
 
     elseif CurrentWeather == "CLEARING" or CurrentWeather == "OVERCAST" then
-        local new = math.random(1, 7)
-        if new == 1 then
-            CurrentWeather = "FOGGY"
-        elseif new == 2 then
-            CurrentWeather = "RAIN"
-        elseif new == 3 then
+        local new = math.random(1, 100)
+        if new <= 30 then
             CurrentWeather = "CLOUDS"
-        elseif new == 4 then
+        elseif new <= 60 then
             CurrentWeather = "CLEAR"
-        elseif new == 5 then
+        elseif new <= 80 then
             CurrentWeather = "EXTRASUNNY"
-        elseif new == 6 then
-            CurrentWeather = "SMOG"
+        elseif new <= 90 then
+            CurrentWeather = "RAIN"
         else
-            CurrentWeather = "NEUTRAL"
+            CurrentWeather = "FOGGY"
         end
 
     elseif CurrentWeather == "RAIN" then
