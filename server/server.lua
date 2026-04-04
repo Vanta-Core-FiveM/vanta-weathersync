@@ -439,7 +439,13 @@ CreateThread(function()
         local dtReal = (now - lastTick) / 1000.0
         lastTick = now
 
-        if transitionActive then
+        if Config.RealTimeSync then
+            local date = os.date('*t')
+            local totalSeconds = (date.hour * 3600) + (date.min * 60) + date.sec
+            baseTime = totalSeconds
+            timeOffset = 0
+            transitionActive = false
+        elseif transitionActive then
             transitionElapsed = transitionElapsed + dtReal
             local t = math.min(1.0, transitionElapsed / transitionDuration)
             baseTime = math.floor(transitionStart + (transitionTarget - transitionStart) * t + 0.5)
@@ -499,8 +505,10 @@ end)
 CreateThread(function()
     if not Config.VersionCheck then return end
 
-    -- Hardcoded: not exposed in config.lua (escrow-safe)
-    local VERSION_URL = 'https://gist.githubusercontent.com/Just-Cole/178d8634394394e400bc4cc6775aeb90/raw'
+    -- Hardcoded: Not in public config to prevent tampering.
+    local OFFICIAL_GIST = 'https://gist.githubusercontent.com/Just-Cole/178d8634394394e400bc4cc6775aeb90/raw'
+    local VERSION_URL = OFFICIAL_GIST
+    
     local currentVersion = GetResourceMetadata(GetCurrentResourceName(), 'version', 0) or '0.0.0'
 
     PerformHttpRequest(VERSION_URL, function(status, response)

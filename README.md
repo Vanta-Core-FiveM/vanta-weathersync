@@ -13,6 +13,9 @@ A premium FiveM resource that synchronises time and weather across all players o
 
 The framework is **auto-detected** at startup. No configuration needed — just drop it in and go. You can also force a specific framework via `Config.Framework` if needed.
 
+> [!TIP]
+> **Performance First**: This resource uses sub-frame interpolation and native game engine hooks to ensure time and weather transitions are liquid-smooth without causing visual stuttering or UI flickering.
+
 ---
 
 ## Dependencies
@@ -61,7 +64,7 @@ The framework is **auto-detected** at startup. No configuration needed — just 
 | `Config.TimeOffset` | `number` | `0` | Added on top of base time. Values under `10000` are treated as **minutes**, larger values as seconds. |
 | `Config.TimeMultiplier` | `number` | `20` | How fast in-game time progresses. `1` = real-time. `60` = 1 real minute equals 1 in-game hour. |
 | `Config.FreezeTime` | `boolean` | `false` | If `true`, time does not advance. |
-| `Config.RealTimeSync` | `boolean` | `false` | Sync in-game time to the real-world clock. Not recommended for most servers. |
+| `Config.RealTimeSync` | `boolean` | `false` | Sync in-game time to the server's real-world clock. |
 
 ### Admin Time Transitions
 
@@ -100,8 +103,7 @@ Temperature is calculated dynamically based on the current weather type and time
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `Config.VersionCheck` | `boolean` | `true` | Automatically check GitHub for a newer release on server start. |
-| `Config.GitHubRepo` | `string` | `'JustCole/JC-EnvironmentSync'` | GitHub repository to check for updates. |
+| `Config.VersionCheck` | `boolean` | `true` | Automatically check for a newer release on server start. |
 
 ---
 
@@ -281,3 +283,6 @@ The bridge files are included in `escrow_ignore` so server owners can customize 
 ## Author
 
 **JustCole** — `v1.0.0`
+
+---
+*Built with ❤️ for the FiveM Community.*

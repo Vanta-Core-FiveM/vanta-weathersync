@@ -150,6 +150,13 @@ function Bridge.ValidateConfig()
         Config.Locale = 'en'
     end
 
+    -- RealTimeSync
+    if type(Config.RealTimeSync) ~= 'boolean' then
+        warnings[#warnings + 1] = 'RealTimeSync must be a boolean. Defaulting to false.'
+        Config.RealTimeSync = false
+    end
+
+
     -- Print warnings
     if #warnings > 0 then
         print('[^3JC-EnvironmentSync^0] Config validation warnings:')

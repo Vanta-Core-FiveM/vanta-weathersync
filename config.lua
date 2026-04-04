@@ -29,7 +29,7 @@ Config.TimeOffset = 0
 Config.TimeMultiplier = 20
 
 Config.FreezeTime = false
-Config.RealTimeSync = false -- not recommended
+Config.RealTimeSync = false -- If true, in-game time will match the server's real clock. Overrides manual time settings.
 
 --------------------------------------------------------------------
 -- BLACKOUT SETTINGS
