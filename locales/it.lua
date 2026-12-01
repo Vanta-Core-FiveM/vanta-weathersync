@@ -37,6 +37,9 @@ Locales['it'] = {
         vehicle_enabled = 'Il blackout dei veicoli è ora attivato.',
         vehicle_disabled = 'Il blackout dei veicoli è ora disattivato.',
     },
+    menu = {
+        accessdenied = 'Accesso non autorizzato.',
+    },
     help = {
         weathercommand = 'Cambia il meteo.',
         weathertype = 'tipo_meteo',

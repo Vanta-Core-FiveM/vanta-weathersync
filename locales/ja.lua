@@ -37,6 +37,9 @@ Locales['ja'] = {
         vehicle_enabled = '車両停電が有効になりました。',
         vehicle_disabled = '車両停電が無効になりました。',
     },
+    menu = {
+        accessdenied = '権限がありません。',
+    },
     help = {
         weathercommand = '天気を変更する。',
         weathertype = '天気タイプ',

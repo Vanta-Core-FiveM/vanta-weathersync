@@ -1,6 +1,7 @@
-local CurrentWeather = (Config.StartWeather or 'EXTRASUNNY')
+local CurrentWeather = (Config.StartWeather or 'EXTRASUNNY'):upper()
 local lastWeather = CurrentWeather
 local appliedWeather = nil
+local CurrentTemperature = 0
 
 --------------------------------------------------------------------
 -- Init: client baseTime
@@ -28,6 +29,7 @@ local freezeTime      = Config.FreezeTime or false
 local blackout        = Config.Blackout or false
 local blackoutVehicle = Config.BlackoutVehicle or false
 local disable         = Config.Disabled or false
+local dynamicWeather  = Config.DynamicWeather ~= false
 
 local timeDrift       = 0.0
 
@@ -150,14 +152,25 @@ RegisterNetEvent('JC-environmentsync:client:DisableSync', function()
     disable = true
 end)
 
-RegisterNetEvent('JC-environmentsync:client:SyncWeather', function(newWeather, newBlackout, newBlackoutVehicle)
+local function syncWeather(newWeather, newBlackout, newBlackoutVehicle, newTemp, newDynamicWeather)
     if disable then return end
     if newWeather then CurrentWeather = newWeather end
     if newBlackout ~= nil then blackout = newBlackout end
     if newBlackoutVehicle ~= nil then blackoutVehicle = newBlackoutVehicle end
-end)
+    if newTemp ~= nil then CurrentTemperature = newTemp end
+    if newDynamicWeather ~= nil then dynamicWeather = newDynamicWeather end
+end
 
-RegisterNetEvent('JC-environmentsync:client:SyncTime', function(serverBaseTime, serverOffset, serverFreeze)
+local function getDriftDecayRate()
+    local absDrift = math.abs(timeDrift)
+    local threshold = tonumber(Config.SYNC_SMOOTH_START_THRESHOLD) or 60
+    local smoothSec = absDrift > threshold
+        and (tonumber(Config.SYNC_SMOOTH_SECONDS_LARGE) or 15)
+        or (tonumber(Config.SYNC_SMOOTH_SECONDS_SMALL) or 5)
+    return 5.0 / math.max(1.0, smoothSec)
+end
+
+local function syncTime(serverBaseTime, serverOffset, serverFreeze)
     if disable then return end
 
     if serverFreeze ~= nil then freezeTime = serverFreeze end
@@ -178,12 +191,56 @@ RegisterNetEvent('JC-environmentsync:client:SyncTime', function(serverBaseTime, 
             timeDrift = timeDrift + diff
         end
     end
-    -- The Wait(0) loop below pushes updated state to GTA every frame automatically.
+end
+
+RegisterNetEvent('JC-environmentsync:client:SyncWeather', function(newWeather, newBlackout, newBlackoutVehicle)
+    local state = GlobalState.JC_weather
+    syncWeather(
+        newWeather,
+        newBlackout,
+        newBlackoutVehicle,
+        state and state.temperature,
+        state and state.dynamicWeather
+    )
+end)
+
+RegisterNetEvent('JC-environmentsync:client:SyncTime', function(serverBaseTime, serverOffset, serverFreeze)
+    syncTime(serverBaseTime, serverOffset, serverFreeze)
 end)
 
 RegisterNetEvent('JC-environmentsync:client:StartTimeTransition', function(targetBaseTime, durationSeconds)
     if disable then return end
     startTransition(tonumber(targetBaseTime) or predictedBaseTime(), durationSeconds)
+end)
+
+-- Global State Bag synchronization (prevents network buffer overflow)
+AddStateBagChangeHandler('JC_weather', 'global', function(bagName, key, value, _unused, replicated)
+    if not value then return end
+    syncWeather(value.weather, value.blackout, value.blackoutVehicle, value.temperature, value.dynamicWeather)
+end)
+
+AddStateBagChangeHandler('JC_time', 'global', function(bagName, key, value, _unused, replicated)
+    if not value then return end
+    syncTime(value.baseTime, value.timeOffset, value.freezeTime)
+end)
+
+-- State bag handlers do not replay the current value on join — hydrate once at start
+CreateThread(function()
+    Wait(500)
+    local weatherState = GlobalState.JC_weather
+    if weatherState then
+        syncWeather(
+            weatherState.weather,
+            weatherState.blackout,
+            weatherState.blackoutVehicle,
+            weatherState.temperature,
+            weatherState.dynamicWeather
+        )
+    end
+    local timeState = GlobalState.JC_time
+    if timeState then
+        syncTime(timeState.baseTime, timeState.timeOffset, timeState.freezeTime)
+    end
 end)
 
 --------------------------------------------------------------------
@@ -248,7 +305,7 @@ local function openAdminMenu()
             },
             {
                 title = 'Toggle Dynamic Weather',
-                description = Config.DynamicWeather and 'Natural progression ON' or 'Natural progression OFF',
+                description = dynamicWeather and 'Natural progression ON' or 'Natural progression OFF',
                 icon = 'cloud-rain',
                 onSelect = function()
                     TriggerServerEvent('JC-environmentsync:server:toggleDynamicWeather')
@@ -331,6 +388,28 @@ CreateThread(function()
 end)
 
 --------------------------------------------------------------------
+-- Exports
+--------------------------------------------------------------------
+exports('getTemperature', function()
+    if not Config.EnableTemperature then return nil end
+    return CurrentTemperature
+end)
+
+exports('getTemperatureUnit', function()
+    return Config.TemperatureUnit or 'F'
+end)
+
+exports('getTemperatureFormatted', function()
+    if not Config.EnableTemperature then return 'N/A' end
+    local unit = Config.TemperatureUnit or 'F'
+    return ('%d°%s'):format(CurrentTemperature, unit)
+end)
+
+exports('getDynamicWeatherState', function()
+    return dynamicWeather
+end)
+
+--------------------------------------------------------------------
 -- Time thread
 -- NetworkOverrideClockTime is a STATIC setter — it does not auto-advance.
 -- It must be called every frame to keep time moving. The Wait(0) rate
@@ -351,9 +430,10 @@ CreateThread(function()
         else
             local deltaSec = dtMs / 1000.0
 
-            -- Gradually decay any drift toward zero
+            -- Gradually decay any drift toward zero (rate driven by SYNC_SMOOTH config)
             if math.abs(timeDrift) > 0.01 then
-                timeDrift = timeDrift - (timeDrift * 0.20 * deltaSec)
+                local decayRate = getDriftDecayRate()
+                timeDrift = timeDrift - (timeDrift * decayRate * deltaSec)
             else
                 timeDrift = 0.0
             end

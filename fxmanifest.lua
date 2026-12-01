@@ -4,7 +4,7 @@ lua54 'yes'
 
 author 'JustCole'
 description 'Syncs the time & weather for all players on the server — supports QBCore, ESX, Qbox & Standalone'
-version '1.0.1'
+version '1.0.2'
 
 -- No hard dependency — the bridge auto-detects the active framework
 

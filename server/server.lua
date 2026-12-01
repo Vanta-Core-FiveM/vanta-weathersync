@@ -38,23 +38,6 @@ local timeAccumulator  = 0.0
 local ADMIN_TRANSITION_DEFAULT = tonumber(Config.AdminTimeTransitionSeconds) or 30
 
 --------------------------------------------------------------------
--- Utilities
---------------------------------------------------------------------
-local function getSource(src) return (src == '' and 0 or src) end
-
-local function isAllowedToChange(src)
-    return src == 0 or Bridge.HasPermission(src, 'admin')
-end
-
-local function broadcastWeather()
-    TriggerClientEvent('JC-environmentsync:client:SyncWeather', -1, CurrentWeather, blackout, blackoutVehicle)
-end
-
-local function broadcastTime()
-    TriggerClientEvent('JC-environmentsync:client:SyncTime', -1, baseTime, timeOffset, freezeTime)
-end
-
---------------------------------------------------------------------
 -- Temperature System (#8)
 --------------------------------------------------------------------
 local WEATHER_TEMP_RANGES = {
@@ -83,25 +66,55 @@ local function calculateTemperature()
     local totalSeconds = baseTime + timeOffset
     local hour = math.floor((totalSeconds / 3600) % 24)
 
-    -- Temperature curve: coldest at 5 AM, warmest at 3 PM (15:00)
-    -- Uses a cosine wave shifted so peak=15, trough=3 (offset by 12 hours)
+    -- Temperature curve: peak at 15:00 (3 PM), trough at 03:00 (3 AM)
     local radians = ((hour - 15) / 24) * (2 * math.pi)
-    local factor = (1 - math.cos(radians)) / 2  -- 0 at hour 15 (warmest), 1 at hour 3 (coldest)
+    local factor = (1 - math.cos(radians)) / 2 
 
-    -- Invert: factor 0 = max temp, factor 1 = min temp
     local tempF = range.max - (range.max - range.min) * factor
 
-    -- Add a small random variance (±2°F) for realism, but deterministic per-minute
-    local minuteSeed = math.floor(totalSeconds / 60)
-    math.randomseed(minuteSeed)
-    tempF = tempF + (math.random() * 4 - 2)
-    math.randomseed(os.time()) -- restore random seed
+    -- Add a small deterministic variance (±2°F) based on the current minute
+    local minuteIndex = math.floor(totalSeconds / 60)
+    local noise = ( ( ( (minuteIndex * 0.1234) % 1.0 ) * 4.0 ) - 2.0 )
+    tempF = tempF + noise
 
     if Config.TemperatureUnit == 'C' then
         return math.floor((tempF - 32) * 5 / 9 + 0.5)
     end
 
     return math.floor(tempF + 0.5)
+end
+
+--------------------------------------------------------------------
+-- Utilities
+--------------------------------------------------------------------
+local function getSource(src) return (src == '' and 0 or src) end
+
+local function isAllowedToChange(src)
+    return src == 0 or Bridge.HasPermission(src, 'admin')
+end
+
+local function broadcastWeather()
+    GlobalState.JC_weather = {
+        weather = CurrentWeather,
+        blackout = blackout,
+        blackoutVehicle = blackoutVehicle,
+        temperature = calculateTemperature(),
+        dynamicWeather = Config.DynamicWeather,
+    }
+    TriggerClientEvent('JC-environmentsync:client:SyncWeather', -1, CurrentWeather, blackout, blackoutVehicle)
+end
+
+local function pushTimeState()
+    GlobalState.JC_time = {
+        baseTime = baseTime,
+        timeOffset = timeOffset,
+        freezeTime = freezeTime,
+    }
+end
+
+local function broadcastTime()
+    pushTimeState()
+    TriggerClientEvent('JC-environmentsync:client:SyncTime', -1, baseTime, timeOffset, freezeTime)
 end
 
 --------------------------------------------------------------------
@@ -198,11 +211,14 @@ local function computeTargetBaseForHourMinute(hour, minute)
     local currentSecInDay = (currentHour * 3600) + (currentMin * 60) + currentSec
     
     local diff = targetSecInDay - currentSecInDay
-    
-    if diff <= 0 then
+
+    -- Shortest path around the clock (e.g. 22:00 → 21:00 goes back 1 hour, not forward 23)
+    if diff > 43200 then
+        diff = diff - 86400
+    elseif diff < -43200 then
         diff = diff + 86400
     end
-    
+
     return baseTime + diff
 end
 
@@ -255,6 +271,7 @@ end
 local function setDynamicWeather(state)
     if state == nil then state = not Config.DynamicWeather end
     Config.DynamicWeather = not not state
+    broadcastWeather()
     return Config.DynamicWeather
 end
 
@@ -328,7 +345,7 @@ RegisterNetEvent('JC-environmentsync:server:requestOpenUI', function()
         TriggerClientEvent('JC-environmentsync:client:openUI', src)
     else
         if src > 0 then
-            Bridge.Notify(src, "Not authorized", "error")
+            Bridge.Notify(src, Lang:t('menu.accessdenied'), 'error')
         end
     end
 end)
@@ -431,8 +448,15 @@ end, 'admin')
 --------------------------------------------------------------------
 -- Threads
 --------------------------------------------------------------------
+-- Push authoritative state immediately on resource start
+CreateThread(function()
+    broadcastWeather()
+    broadcastTime()
+end)
+
 CreateThread(function()
     local lastTick = GetGameTimer()
+    local lastRealTimePush = 0
     while true do
         Wait(1000)
         local now = GetGameTimer()
@@ -445,6 +469,11 @@ CreateThread(function()
             baseTime = totalSeconds
             timeOffset = 0
             transitionActive = false
+
+            if (now - lastRealTimePush) >= 1000 then
+                pushTimeState()
+                lastRealTimePush = now
+            end
         elseif transitionActive then
             transitionElapsed = transitionElapsed + dtReal
             local t = math.min(1.0, transitionElapsed / transitionDuration)
@@ -453,6 +482,7 @@ CreateThread(function()
             if transitionElapsed >= transitionDuration then
                 transitionActive = false
                 baseTime = transitionTarget
+                broadcastTime()
             end
         else
             if not freezeTime then
@@ -467,19 +497,25 @@ CreateThread(function()
     end
 end)
 
--- time sync (clients predict between syncs)
+-- time sync (periodic update via state bags to prevent event buffer overflow)
 CreateThread(function()
     while true do
-        Wait(5000)
-        broadcastTime()
+        Wait(Config.RealTimeSync and 1000 or 5000)
+        pushTimeState()
     end
 end)
 
--- weather sync
+-- weather sync (periodic update via state bags)
 CreateThread(function()
     while true do
-        Wait(300000)
-        broadcastWeather()
+        Wait(60000) -- Update temperature state every minute
+        GlobalState.JC_weather = {
+            weather = CurrentWeather,
+            blackout = blackout,
+            blackoutVehicle = blackoutVehicle,
+            temperature = calculateTemperature(),
+            dynamicWeather = Config.DynamicWeather,
+        }
     end
 end)
 
@@ -553,6 +589,7 @@ exports('getWeatherState', function() return CurrentWeather end)
 exports('getBlackoutState', function() return blackout end)
 exports('getBlackoutVehicleState', function() return blackoutVehicle end)
 exports('getTimeFreezeState', function() return freezeTime end)
+exports('getDynamicWeatherState', function() return Config.DynamicWeather end)
 
 -- Temperature exports (#8)
 exports('getTemperature', function()

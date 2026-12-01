@@ -37,6 +37,9 @@ Locales['es'] = {
         vehicle_enabled = 'El apagón de vehículos está activado.',
         vehicle_disabled = 'El apagón de vehículos está desactivado.',
     },
+    menu = {
+        accessdenied = 'Acceso no autorizado.',
+    },
     help = {
         weathercommand = 'Cambiar el clima.',
         weathertype = 'tipo_de_clima',

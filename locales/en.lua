@@ -37,6 +37,9 @@ Locales['en'] = {
         vehicle_enabled = 'Vehicle blackout is now enabled.',
         vehicle_disabled = 'Vehicle blackout is now disabled.',
     },
+    menu = {
+        accessdenied = 'Not authorized.',
+    },
     help = {
         weathercommand = 'Change the weather.',
         weathertype = 'weathertype',

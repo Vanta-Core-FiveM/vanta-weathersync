@@ -37,6 +37,9 @@ Locales['zh'] = {
         vehicle_enabled = '车辆停电已启用。',
         vehicle_disabled = '车辆停电已禁用。',
     },
+    menu = {
+        accessdenied = '未授权。',
+    },
     help = {
         weathercommand = '更改天气。',
         weathertype = '天气类型',

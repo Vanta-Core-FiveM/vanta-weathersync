@@ -113,6 +113,7 @@ function Bridge.ValidateConfig()
         if not found then
             warnings[#warnings + 1] = ('StartWeather "%s" is not in AvailableWeatherTypes — it may not work as expected.'):format(sw)
         end
+        Config.StartWeather = sw
     end
 
     -- BaseTime

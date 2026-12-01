@@ -37,6 +37,9 @@ Locales['de'] = {
         vehicle_enabled = 'Fahrzeug-Stromausfall ist jetzt aktiviert.',
         vehicle_disabled = 'Fahrzeug-Stromausfall ist jetzt deaktiviert.',
     },
+    menu = {
+        accessdenied = 'Keine Berechtigung.',
+    },
     help = {
         weathercommand = 'Das Wetter ändern.',
         weathertype = 'Wettertyp',

@@ -37,6 +37,9 @@ Locales['fr'] = {
         vehicle_enabled = 'La panne de courant des véhicules est activée.',
         vehicle_disabled = 'La panne de courant des véhicules est désactivée.',
     },
+    menu = {
+        accessdenied = 'Accès non autorisé.',
+    },
     help = {
         weathercommand = 'Changer la météo.',
         weathertype = 'type_de_météo',

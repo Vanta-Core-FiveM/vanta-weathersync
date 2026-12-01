@@ -37,6 +37,9 @@ Locales['tr'] = {
         vehicle_enabled = 'Araç elektrik kesintisi artık etkin.',
         vehicle_disabled = 'Araç elektrik kesintisi artık devre dışı.',
     },
+    menu = {
+        accessdenied = 'Yetkiniz yok.',
+    },
     help = {
         weathercommand = 'Hava durumunu değiştir.',
         weathertype = 'hava_türü',

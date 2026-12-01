@@ -19,11 +19,12 @@ A premium FiveM resource that synchronizes time and weather across all players o
 
 - ⏱️ **Universal Sync**: Fully synchronized time across all players.
 - 🌤️ **Dynamic Weather**: Automated weather progression system.
+- ⚡ **State Bag Optimization**: Uses `GlobalState` to bypass reliable network buffers (no more connection timeouts).
 - 🌙 **Smooth Transitions**: No abrupt jumps; time glides to its destination.
 - ⚡ **Blackout Mode**: City-wide and vehicle-specific blackout support.
-- 🧠 **Smart Smoothing**: Client-side drift correction for lag-free visuals.
+- 🌡️ **Synced Temperature**: Fully synchronized temperature system with weather-based ranges.
 - 🎛️ **Modern Admin UI**: Full context menu powered by `ox_lib`.
-- 🔌 **Developer Friendly**: Comprehensive server-side exports and net events.
+- 🔌 **Developer Friendly**: Comprehensive server & client exports for integration.
 
 ---
 
@@ -31,7 +32,7 @@ A premium FiveM resource that synchronizes time and weather across all players o
 
 | Resource | Required |
 |---|---|
-| [qb-core](https://github.com/qbcore-framework/qb-core) / [ESX](https://github.com/esx-framework/esx_core) / [Qbox](https://github.com/Qbox-project/qbx_core) | ✅ Yes |
+| Standalone / Universal (Supports QB, ESX, Qbox) | ✅ Yes |
 | [ox_lib](https://github.com/overextended/ox_lib) | ✅ Yes |
 
 ---
@@ -134,41 +135,17 @@ Opens a full context menu (powered by `ox_lib`) allowing admins to:
 
 ---
 
-## 🔌 Server Exports
+---
 
-These can be called from any other server-side resource.
+## 🔌 Developer Integration (Exports)
 
-```lua
--- Advance weather to the next stage immediately
-exports['JC-EnvironmentSync']:nextWeatherStage()
+**JC-EnvironmentSync** is built with modularity in mind. All synchronization data and administrative controls are exposed via easy-to-use exports for both server and client scripts.
 
--- Set weather to a specific type (must be in AvailableWeatherTypes)
--- Returns true on success, false if the type is invalid
-local ok = exports['JC-EnvironmentSync']:setWeather('RAIN')
+To keep this README concise, all technical documentation, code snippets, and a full list of available exports have been moved to a dedicated reference file:
 
--- Toggle or explicitly set blackout (pass nil to toggle, true/false to set)
-local isOn = exports['JC-EnvironmentSync']:setBlackout()         -- toggle
-local isOn = exports['JC-EnvironmentSync']:setBlackout(true)     -- force on
-local isOn = exports['JC-EnvironmentSync']:setBlackout(false)    -- force off
-
--- Toggle or explicitly set vehicle blackout
-local isOn = exports['JC-EnvironmentSync']:setBlackoutVehicle()
-local isOn = exports['JC-EnvironmentSync']:setBlackoutVehicle(true)
-
--- Toggle or explicitly set time freeze
-local isFrozen = exports['JC-EnvironmentSync']:setTimeFreeze()
-local isFrozen = exports['JC-EnvironmentSync']:setTimeFreeze(true)
-
--- Toggle or explicitly set dynamic weather
-local isEnabled = exports['JC-EnvironmentSync']:setDynamicWeather()
-local isEnabled = exports['JC-EnvironmentSync']:setDynamicWeather(false)
-
--- Getters — return the current state of each setting
-local weather  = exports['JC-EnvironmentSync']:getWeatherState()        -- string, e.g. "RAIN"
-local blackout = exports['JC-EnvironmentSync']:getBlackoutState()       -- boolean
-local vBlkout  = exports['JC-EnvironmentSync']:getBlackoutVehicleState() -- boolean
-local frozen   = exports['JC-EnvironmentSync']:getTimeFreezeState()     -- boolean
-```
+> [!IMPORTANT]
+> ### [👉 View the Exports Reference (EXPORTS.md)](EXPORTS.md)
+> Check this file for integration examples, return types, and a full list of server/client exports.
 
 ---
 
@@ -200,9 +177,33 @@ Internal net events for deep integration.
 | `JC-EnvironmentSync:client:DisableSync` | — | Disable client syncing. |
 | `JC-EnvironmentSync:client:openUI` | — | Open UI on client. |
 
+
+
+## 🏠 Integrations
+
+### vms-housing
+
+To integrate **JC-EnvironmentSync** with [vms-housing](https://vms-store.tebex.io/package/5214595), follow these steps:
+
+1. Locate the provided [JC-environmentsync.lua](file:///c:/Users/tyjus/Desktop/JC-Dev%20Scripts/JC-EnvironmentSync/JC-environmentsync.lua) file in the root of this resource.
+2. Copy this file into your `vms-housing/config/integrations/weather/` directory.
+3. In your `vms-housing` configuration, set the weather sync option to `'JC-environmentsync'`:
+   ```lua
+   Config.Weather = 'JC-environmentsync'
+   ```
+
+This integration will automatically pause synchronization and set a fixed interior time/weather when players enter a house, then resume synchronization when they leave.
+
 ---
 
 ## 👨‍🎨 Author
 
-**JustCole** — `v1.0.1`
-[Visit Store](https://jc-development-store.tebex.io/category/3277215)
+**JustCole** — `v1.0.2`
+[**Visit Store**](https://jc-development-store.tebex.io/category/3277215)
+
+---
+
+### 💬 Join the Community
+
+Need help, have suggestions, or want to stay updated? Join the **JC-Development Discord**:
+[**Join Discord Server**](https://discord.gg/QVX6WvGMTq)

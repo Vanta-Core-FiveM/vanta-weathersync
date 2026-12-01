@@ -37,6 +37,9 @@ Locales['pl'] = {
         vehicle_enabled = 'Zaciemnienie pojazdów jest teraz włączone.',
         vehicle_disabled = 'Zaciemnienie pojazdów jest teraz wyłączone.',
     },
+    menu = {
+        accessdenied = 'Brak uprawnień.',
+    },
     help = {
         weathercommand = 'Zmień pogodę.',
         weathertype = 'typ_pogody',

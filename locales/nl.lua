@@ -37,6 +37,9 @@ Locales['nl'] = {
         vehicle_enabled = 'Voertuig stroomuitval is nu ingeschakeld.',
         vehicle_disabled = 'Voertuig stroomuitval is nu uitgeschakeld.',
     },
+    menu = {
+        accessdenied = 'Geen toegang.',
+    },
     help = {
         weathercommand = 'Verander het weer.',
         weathertype = 'weertype',
