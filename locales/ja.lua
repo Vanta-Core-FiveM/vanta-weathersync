@@ -1,4 +1,4 @@
-Locales['ja'] = {
+local Translations = {
     weather = {
         now_frozen = '天気が固定されました。',
         now_unfrozen = '天気の固定が解除されました。',
@@ -58,3 +58,11 @@ Locales['ja'] = {
         blackoutcommand = '停電モードを切り替える。',
     },
 }
+
+if GetConvar('vanta_locale', GetConvar('qb_locale', 'en')) == 'ja' then
+    Lang = Locale:new({
+        phrases = Translations,
+        warnOnMissing = true,
+        fallbackLang = Lang,
+    })
+end

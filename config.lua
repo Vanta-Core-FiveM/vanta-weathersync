@@ -1,92 +1,44 @@
 Config = {}
 
---------------------------------------------------------------------
--- FRAMEWORK & LOCALE
---------------------------------------------------------------------
--- 'auto' = auto-detect | 'qbcore' | 'esx' | 'qbox' | 'standalone'
-Config.Framework = 'auto'
-
--- Which locale file to use: 'en', 'es', 'pt', 'fr', 'de', 'it', 'nl', 'pl', 'tr', 'ja', 'zh'
-Config.Locale = 'en'
-
---------------------------------------------------------------------
--- WEATHER SETTINGS
---------------------------------------------------------------------
-Config.DynamicWeather = true
+-- ── Weather ────────────────────────────────────────────────────────────────
+Config.DynamicWeather = true       -- weather changes on its own every NewWeatherTimer minutes
 Config.StartWeather = 'EXTRASUNNY'
+Config.NewWeatherTimer = 30        -- minutes between automatic changes
 
---------------------------------------------------------------------
--- TIME SETTINGS
---------------------------------------------------------------------
--- If 0–24: treated as HOUR of day
--- If large: treated as UNIX timestamp seconds
-Config.BaseTime = 8
-
--- Small values treated as minutes, large as seconds
-Config.TimeOffset = 0
-
--- 1 = real-time, 60 = 1 real minute = 1 in-game hour
-Config.TimeMultiplier = 20
-
+-- ── Time ───────────────────────────────────────────────────────────────────
+Config.BaseTime = 8                -- the hour the server starts at (0-23)
+Config.TimeMultiplier = 20         -- 1 = real time, 20 = an in-game day takes 72 real minutes, 60 = a day per 24 minutes
 Config.FreezeTime = false
-Config.RealTimeSync = false -- If true, in-game time will match the server's real clock. Overrides manual time settings.
+Config.RealTimeSync = false        -- the in-game clock follows the server machine's real clock (overrides the above)
+Config.AdminTimeTransitionSeconds = 30 -- /time, /morning... glide to the new time over this many seconds
 
---------------------------------------------------------------------
--- BLACKOUT SETTINGS
---------------------------------------------------------------------
-Config.Blackout = false
-Config.BlackoutVehicle = false
+-- ── Blackout ───────────────────────────────────────────────────────────────
+Config.Blackout = false            -- street and building lights off
+Config.BlackoutVehicle = false     -- vehicle lights off too, while blacked out
 
---------------------------------------------------------------------
--- WEATHER TIMING
---------------------------------------------------------------------
-Config.NewWeatherTimer = 30
-Config.Disabled = false
-
---------------------------------------------------------------------
--- ADMIN CONTROLS
---------------------------------------------------------------------
-Config.AdminTimeTransitionSeconds = 30
-
---------------------------------------------------------------------
--- CLIENT TIME SYNC SMOOTHING
---------------------------------------------------------------------
-Config.SYNC_SMOOTH_SECONDS_SMALL = 5
-Config.SYNC_SMOOTH_SECONDS_LARGE = 15
-Config.SYNC_SMOOTH_START_THRESHOLD = 60
-Config.SYNC_SNAP_THRESHOLD_SECONDS = 1800
-
---------------------------------------------------------------------
--- TEMPERATURE SYSTEM
---------------------------------------------------------------------
--- Enable temperature calculation (accessible via exports)
+-- ── Temperature (for the phone's Weather app and other resources) ─────────
 Config.EnableTemperature = true
+Config.TemperatureUnit = 'F'       -- 'F' or 'C'
 
--- 'F' = Fahrenheit, 'C' = Celsius
-Config.TemperatureUnit = 'F'
+-- How far a client's clock may drift before it's corrected smoothly (seconds of game time), and past
+-- which it snaps straight to the server's time instead (e.g. after a long freeze on the client)
+Config.Sync = {
+    SmoothSmall = 5,               -- seconds to correct a small drift
+    SmoothLarge = 15,              -- seconds to correct a large one
+    LargeDrift = 60,
+    SnapDrift = 1800,
+}
 
---------------------------------------------------------------------
--- VERSION CHECK
---------------------------------------------------------------------
--- Check for updates on server start
-Config.VersionCheck = true
-
---------------------------------------------------------------------
--- AVAILABLE WEATHER TYPES
---------------------------------------------------------------------
+-- The admin menu (/envmenu) and /weather accept these
 Config.AvailableWeatherTypes = {
-    'CLEAR',
-    'EXTRASUNNY',
-    'CLOUDS',
-    'OVERCAST',
-    'RAIN',
-    'CLEARING',
-    'THUNDER',
-    'SMOG',
-    'FOGGY',
-    'XMAS',
-    'SNOW',
-    'SNOWLIGHT',
-    'BLIZZARD',
-    'NEUTRAL',
+    'EXTRASUNNY', 'CLEAR', 'NEUTRAL', 'CLOUDS', 'OVERCAST', 'CLEARING', 'RAIN', 'THUNDER',
+    'SMOG', 'FOGGY', 'SNOWLIGHT', 'SNOW', 'BLIZZARD', 'XMAS',
+}
+
+-- Temperature range (°F) for each weather type; the time of day picks a point in it (warmest at 15:00)
+Config.TemperatureRanges = {
+    EXTRASUNNY = { 85, 110 }, CLEAR = { 65, 90 }, CLOUDS = { 55, 75 }, OVERCAST = { 50, 68 },
+    RAIN = { 48, 62 }, CLEARING = { 55, 72 }, THUNDER = { 45, 58 }, SMOG = { 62, 88 },
+    FOGGY = { 42, 58 }, SNOW = { 18, 32 }, SNOWLIGHT = { 22, 35 }, BLIZZARD = { -5, 20 },
+    XMAS = { 15, 32 }, NEUTRAL = { 60, 78 },
 }

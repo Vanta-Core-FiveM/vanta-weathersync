@@ -1,209 +1,136 @@
-# 🌤️ JC-EnvironmentSync
+# vanta-weathersync
 
-A premium FiveM resource that synchronizes time and weather across all players on the server. Originally built for **QBCore**, it now features a universal bridge supporting **ESX, Qbox, and Standalone** frameworks.
+Time and weather sync for [Vanta Core](https://github.com/Vanta-Core-FiveM/vanta-core). Converted from
+JC-EnvironmentSync by JustCole.
 
----
+- **Synced time:** every player sees the same clock. It runs at `Config.TimeMultiplier` (20 by default, so an
+  in-game day lasts 72 minutes), or follows the server's real clock with `Config.RealTimeSync`.
+- **Smooth time changes:** when an admin sets the time, the clock glides there over 30 seconds instead of
+  jumping. It takes the shortest way round, so 22:00 → 21:00 goes back an hour.
+- **Dynamic weather:** every 30 minutes the weather moves on. Nice weather mostly stays nice; rain can turn to
+  thunder; storms and fog clear up. Weather changes fade in over 15 seconds, and rain builds up and dies down.
+- **Blackout:** street and building lights off, optionally vehicle lights too.
+- **Temperature:** worked out from the weather and the time of day (warmest at 15:00), the same on every
+  client. The [vanta-phone](https://github.com/Vanta-Core-FiveM/vanta-phone) Weather app shows it, with an hourly
+  forecast and the day's high and low.
+- **Admin menu (`/envmenu`):** time presets and a custom time, every weather type, and switches for frozen
+  time, dynamic weather and blackout. It uses the Vanta UI.
 
-## 📺 Showcase / Preview
+## Requirements
 
-> [!TIP]
-> Paste your YouTube video link below to showcase the resource to your users!
+- [vanta-core](https://github.com/Vanta-Core-FiveM/vanta-core)
 
-[![JC-EnvironmentSync Showcase](https://img.youtube.com/vi/YOUR_VIDEO_ID/maxresdefault.jpg)](https://www.youtube.com/watch?v=YOUR_VIDEO_ID)
+No ox_lib needed.
 
-*(Replace `YOUR_VIDEO_ID` with your actual YouTube video ID in the section above)*
+## Installation
 
----
+Put this folder in your `resources` directory and add, after `vanta-core`:
 
-## ✨ Features
-
-- ⏱️ **Universal Sync**: Fully synchronized time across all players.
-- 🌤️ **Dynamic Weather**: Automated weather progression system.
-- ⚡ **State Bag Optimization**: Uses `GlobalState` to bypass reliable network buffers (no more connection timeouts).
-- 🌙 **Smooth Transitions**: No abrupt jumps; time glides to its destination.
-- ⚡ **Blackout Mode**: City-wide and vehicle-specific blackout support.
-- 🌡️ **Synced Temperature**: Fully synchronized temperature system with weather-based ranges.
-- 🎛️ **Modern Admin UI**: Full context menu powered by `ox_lib`.
-- 🔌 **Developer Friendly**: Comprehensive server & client exports for integration.
-
----
-
-## 📦 Dependencies
-
-| Resource | Required |
-|---|---|
-| Standalone / Universal (Supports QB, ESX, Qbox) | ✅ Yes |
-| [ox_lib](https://github.com/overextended/ox_lib) | ✅ Yes |
-
----
-
-## 🚀 Installation
-
-1. Drop the `JC-EnvironmentSync` folder into your server's `resources` directory.
-2. Add `ensure JC-EnvironmentSync` to your `server.cfg` **after** your framework and `ox_lib`.
-3. Configure `config.lua` to your liking (see below).
-4. Restart your server.
-
----
-
-## ⚙️ Configuration (`config.lua`)
-
-### 🌦️ Weather
-
-| Option | Type | Default | Description |
-|---|---|---|---|
-| `Config.DynamicWeather` | `boolean` | `true` | Automatically progress through weather stages over time. |
-| `Config.StartWeather` | `string` | `'EXTRASUNNY'` | The weather type applied when the resource starts. |
-| `Config.NewWeatherTimer` | `number` | `30` | Minutes between automatic weather changes (when dynamic weather is on). |
-| `Config.Disabled` | `boolean` | `false` | Disables all syncing for all clients. |
-| `Config.AvailableWeatherTypes` | `table` | See config | List of weather types that can be selected via command or admin UI. |
-
-### 🕒 Time
-
-| Option | Type | Default | Description |
-|---|---|---|---|
-| `Config.BaseTime` | `number` | `8` | Starting time. Values `0–24` are treated as an **hour of the day**. Larger values are treated as raw seconds. |
-| `Config.TimeOffset` | `number` | `0` | Added on top of base time. Values under `10000` are treated as **minutes**, larger values as seconds. |
-| `Config.TimeMultiplier` | `number` | `20` | How fast in-game time progresses. `1` = real-time. `60` = 1 real minute equals 1 in-game hour. |
-| `Config.FreezeTime` | `boolean` | `false` | If `true`, time does not advance. |
-| `Config.RealTimeSync` | `boolean` | `false` | Sync in-game time to the real-world clock. Not recommended for most servers. |
-
-### 🔨 Admin Time Transitions
-
-| Option | Type | Default | Description |
-|---|---|---|---|
-| `Config.AdminTimeTransitionSeconds` | `number` | `30` | Duration in seconds for smooth time transitions when an admin sets the time. |
-
-### 🔄 Client Sync Smoothing
-
-These control how the client handles small vs. large differences between its predicted time and the server's authoritative time.
-
-| Option | Type | Default | Description |
-|---|---|---|---|
-| `Config.SYNC_SMOOTH_SECONDS_SMALL` | `number` | `5` | Drift correction speed for small differences. |
-| `Config.SYNC_SMOOTH_SECONDS_LARGE` | `number` | `15` | Drift correction speed for large differences. |
-| `Config.SYNC_SMOOTH_START_THRESHOLD` | `number` | `60` | Difference in seconds above which "large" smoothing is used. |
-| `Config.SYNC_SNAP_THRESHOLD_SECONDS` | `number` | `1800` | Difference in seconds above which the client snaps immediately instead of smoothing (e.g. after a server restart). |
-
-### 🌑 Blackout
-
-| Option | Type | Default | Description |
-|---|---|---|---|
-| `Config.Blackout` | `boolean` | `false` | If `true`, artificial lights (street lights, building lights) are disabled on start. |
-| `Config.BlackoutVehicle` | `boolean` | `false` | If `true`, vehicle lights are also affected by blackout mode. |
-
----
-
-## 🌍 Available Weather Types
-
-```text
-CLEAR  EXTRASUNNY  CLOUDS  OVERCAST  RAIN  CLEARING
-THUNDER  SMOG  FOGGY  XMAS  SNOW  SNOWLIGHT  BLIZZARD  NEUTRAL
+```cfg
+ensure vanta-weathersync
 ```
 
----
+It also answers to the `qb-weathersync` name, so character select (vanta-multicharacter), admin menus and
+housing resources that use qb-weathersync's events and exports work with it.
 
-## 🛠️ Admin Commands
+Settings are in `config.lua`: start weather, the weather timer, start hour, time speed, real time, blackout,
+the temperature unit (°F or °C) and the temperature range for each weather type. The language follows
+`setr vanta_locale` (en, de, es, fr, it, ja, nl, pl, pt, tr, zh).
 
-All commands require `admin` permissions.
+## Commands
 
-| Command | Arguments | Description |
-|---|---|---|
-| `/time` | `<hour> <minute>` | Smoothly transition to a specific time. Hour: `0–23`, Minute: `0–59`. |
-| `/morning` | — | Smoothly transition to **09:00**. |
-| `/noon` | — | Smoothly transition to **12:00**. |
-| `/evening` | — | Smoothly transition to **18:00**. |
-| `/night` | — | Smoothly transition to **23:00**. |
-| `/freeze` | — | Toggle time freeze on/off. |
-| `/weather` | `<type>` | Set the weather immediately to any type from the available list. |
-| `/dynamicweather` | — | Toggle automatic weather progression on/off. |
-| `/blackout` | — | Toggle blackout mode (street/building lights) on/off. |
-| `/envmenu` | — | Open the in-game admin UI (requires admin permission). |
+All of them are admin only.
 
----
+| Command | What it does |
+|---|---|
+| `/envmenu` | Opens the time and weather menu |
+| `/time [hour] [minute]` | Glides to that time |
+| `/morning`, `/noon`, `/evening`, `/night` | Glide to 09:00, 12:00, 18:00, 23:00 |
+| `/freeze` | Stops or starts the clock |
+| `/weather [type]` | Sets the weather (it then stays for a full timer before changing on its own) |
+| `/dynamicweather` | Turns automatic weather changes on or off |
+| `/blackout` | Turns the blackout on or off |
 
-## 🖱️ Admin UI (`/envmenu`)
+Weather types: `EXTRASUNNY CLEAR NEUTRAL CLOUDS OVERCAST CLEARING RAIN THUNDER SMOG FOGGY SNOWLIGHT SNOW BLIZZARD XMAS`
 
-Opens a full context menu (powered by `ox_lib`) allowing admins to:
+## For other resources
 
-- Set a custom time of day via a number input dialog.
-- Select any weather type from a visual list.
-- Toggle frozen time.
-- Toggle dynamic weather progression.
-- Toggle blackout mode.
-- Toggle vehicle blackout mode.
+Pause the sync while a player is somewhere with its own weather and time (an interior, character select),
+then resume it. On resume the weather, lights and clock are put back straight away.
 
----
+```lua
+TriggerEvent('vanta-weathersync:client:DisableSync') -- or qb-weathersync:client:DisableSync
+TriggerEvent('vanta-weathersync:client:EnableSync')  -- or qb-weathersync:client:EnableSync
+```
 
----
+Server exports (qb-weathersync and JC-EnvironmentSync names both work):
 
-## 🔌 Developer Integration (Exports)
+```lua
+local ws = exports['vanta-weathersync']
+ws:setWeather('RAIN')           -- true if it's a known type
+ws:setTime(21, 30)              -- glides there; false for a bad time or with real-time sync
+ws:nextWeatherStage()
+ws:setBlackout(true)            -- leave the argument out to toggle; returns the new state
+ws:setBlackoutVehicle(true)
+ws:setTimeFreeze(true)
+ws:setDynamicWeather(false)
+ws:getWeatherState()            -- 'RAIN'
+ws:getTime()                    -- 21, 30
+ws:getBlackoutState(), ws:getBlackoutVehicleState(), ws:getTimeFreezeState(), ws:getDynamicWeatherState()
+ws:getTemperature()             -- 58 (nil if Config.EnableTemperature is off)
+ws:getTemperatureUnit()         -- 'F'
+ws:getTemperatureFormatted()    -- '58°F'
+```
 
-**JC-EnvironmentSync** is built with modularity in mind. All synchronization data and administrative controls are exposed via easy-to-use exports for both server and client scripts.
+Client exports: `getTemperature()`, `getTemperatureAt(hour)` (for forecasts), `getTemperatureUnit()`,
+`getTemperatureFormatted()`, `getWeatherState()`, `getTime()`, `getBlackoutState()`, `getDynamicWeatherState()`,
+`isSyncEnabled()`.
 
-To keep this README concise, all technical documentation, code snippets, and a full list of available exports have been moved to a dedicated reference file:
+The state is in `GlobalState.vanta_weather` (`weather`, `blackout`, `blackoutVehicle`, `dynamic`) and
+`GlobalState.vanta_time` (`clock` in game seconds, `freeze`, `mult`).
 
-> [!IMPORTANT]
-> ### [👉 View the Exports Reference (EXPORTS.md)](EXPORTS.md)
-> Check this file for integration examples, return types, and a full list of server/client exports.
+## How it works
 
----
+The server owns the weather and the clock and publishes them in GlobalState, which every player receives,
+including players who join later. Clients predict the clock between updates (every 10 seconds) and fade out
+any small difference instead of jumping. GTA's own clock runs at the right speed and is only corrected when it
+is more than 3 seconds off, which keeps the sun and moon from jittering.
 
-## 📡 Net Events (Advanced)
+Only admins can change anything: the menu, the commands and qb-weathersync's events all check the player's
+permission on the server, and clicks are rate limited.
 
-Internal net events for deep integration.
+### Changes from JC-EnvironmentSync
 
-### ⬆️ Client → Server
+- Made for Vanta Core: the QBCore / ESX / Qbox / standalone bridge is gone, and permissions, commands,
+  notifications and languages come from vanta-core. No ox_lib.
+- The `/envmenu` menu is a Vanta UI page instead of ox_lib context menus, and opens straight from the
+  server (no request event).
+- Removed the version check, which contacted a GitHub Gist on every start.
+- Fixed: resuming the sync (after an interior or character select) left that place's weather and lights,
+  because the client only re-applied weather when it changed.
+- Fixed: with real-time sync, clients predicted the clock at the configured multiplier and drifted until the
+  next update. The server now tells clients the speed.
+- Fixed: after rain faded out, the rain level stayed forced at zero. It's now handed back to the weather.
+- Fixed: anyone could ask the server to resend the whole state as often as they liked. GlobalState already
+  reaches every player, so that event is gone.
+- The temperature is worked out on each client from the synced weather and clock (the same maths as the
+  server), instead of being resent every minute.
+- `Config.TimeOffset`, `Config.Disabled`, `Config.Locale`, `Config.Framework` and `Config.VersionCheck` are
+  gone; `Config.SYNC_*` became `Config.Sync`. The vms-housing integration file is gone (use the
+  DisableSync / EnableSync events).
 
-| Event | Arguments | Description |
-|---|---|---|
-| `JC-EnvironmentSync:server:RequestStateSync` | — | Request the server to push the current state. |
-| `JC-EnvironmentSync:server:setWeather` | `weather (string)` | Set weather (admin only). |
-| `JC-EnvironmentSync:server:setTime` | `hour, minute` | Set time (admin only). |
-| `JC-EnvironmentSync:server:toggleFreezeTime` | — | Toggle time freeze (admin only). |
-| `JC-EnvironmentSync:server:toggleDynamicWeather` | — | Toggle dynamic weather (admin only). |
-| `JC-EnvironmentSync:server:toggleBlackout` | — | Toggle blackout (admin only). |
-| `JC-EnvironmentSync:server:toggleBlackoutVehicle` | — | Toggle vehicle blackout (admin only). |
-| `JC-EnvironmentSync:server:requestOpenUI` | — | Open admin UI (admin only). |
+## Testing
 
-### ⬇️ Server → Client
+```sh
+lua tools/test_server.lua
+lua tools/test_client.lua
+```
 
-| Event | Arguments | Description |
-|---|---|---|
-| `JC-EnvironmentSync:client:SyncWeather` | `weather, blackout, blackoutVehicle` | Broadcasts current state. |
-| `JC-EnvironmentSync:client:SyncTime` | `baseTime, timeOffset, freezeTime` | Broadcasts authoritative time. |
-| `JC-EnvironmentSync:client:StartTimeTransition` | `targetBaseTime, durationSeconds` | Smooth glide to new time. |
-| `JC-EnvironmentSync:client:EnableSync` | — | Enable client syncing. |
-| `JC-EnvironmentSync:client:DisableSync` | — | Disable client syncing. |
-| `JC-EnvironmentSync:client:openUI` | — | Open UI on client. |
+They run the code against fake natives (108 server checks: the clock, glides, real time, weather changes,
+temperature, config checks, admin permissions, rate limits, commands, qb-weathersync events, exports and
+every language file; 19 client checks: clock prediction, glides, pausing and resuming, rain, temperature).
 
+## Credits
 
+Converted from JC-EnvironmentSync by JustCole; its history is kept in this repository's git log.
 
-## 🏠 Integrations
-
-### vms-housing
-
-To integrate **JC-EnvironmentSync** with [vms-housing](https://vms-store.tebex.io/package/5214595), follow these steps:
-
-1. Locate the provided [JC-environmentsync.lua](file:///c:/Users/tyjus/Desktop/JC-Dev%20Scripts/JC-EnvironmentSync/JC-environmentsync.lua) file in the root of this resource.
-2. Copy this file into your `vms-housing/config/integrations/weather/` directory.
-3. In your `vms-housing` configuration, set the weather sync option to `'JC-environmentsync'`:
-   ```lua
-   Config.Weather = 'JC-environmentsync'
-   ```
-
-This integration will automatically pause synchronization and set a fixed interior time/weather when players enter a house, then resume synchronization when they leave.
-
----
-
-## 👨‍🎨 Author
-
-**JustCole** — `v1.0.2`
-[**Visit Store**](https://jc-development-store.tebex.io/category/3277215)
-
----
-
-### 💬 Join the Community
-
-Need help, have suggestions, or want to stay updated? Join the **JC-Development Discord**:
-[**Join Discord Server**](https://discord.gg/QVX6WvGMTq)

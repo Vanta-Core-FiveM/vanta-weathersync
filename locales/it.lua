@@ -1,4 +1,4 @@
-Locales['it'] = {
+local Translations = {
     weather = {
         now_frozen = 'Il meteo è ora bloccato.',
         now_unfrozen = 'Il meteo non è più bloccato.',
@@ -58,3 +58,11 @@ Locales['it'] = {
         blackoutcommand = 'Attiva/disattiva la modalità blackout.',
     },
 }
+
+if GetConvar('vanta_locale', GetConvar('qb_locale', 'en')) == 'it' then
+    Lang = Locale:new({
+        phrases = Translations,
+        warnOnMissing = true,
+        fallbackLang = Lang,
+    })
+end

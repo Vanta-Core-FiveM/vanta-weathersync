@@ -1,4 +1,4 @@
-Locales['zh'] = {
+local Translations = {
     weather = {
         now_frozen = '天气已冻结。',
         now_unfrozen = '天气已解冻。',
@@ -58,3 +58,11 @@ Locales['zh'] = {
         blackoutcommand = '切换停电模式。',
     },
 }
+
+if GetConvar('vanta_locale', GetConvar('qb_locale', 'en')) == 'zh' then
+    Lang = Locale:new({
+        phrases = Translations,
+        warnOnMissing = true,
+        fallbackLang = Lang,
+    })
+end

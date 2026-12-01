@@ -1,4 +1,4 @@
-Locales['en'] = {
+local Translations = {
     weather = {
         now_frozen = 'Weather is now frozen.',
         now_unfrozen = 'Weather is no longer frozen.',
@@ -23,6 +23,8 @@ Locales['en'] = {
         noon = 'Time set to noon.',
         evening = 'Time set to evening.',
         night = 'Time set to night.',
+        changing = 'Time will change to %{time}.',
+        real_time = 'Time follows the real clock on this server.',
         change = 'Time has changed to %{value}:%{value2}.',
         changec = 'Time was changed to: %{value}!',
         invalid = 'Invalid syntax, correct syntax is: time <hour> <minute> !',
@@ -56,5 +58,11 @@ Locales['en'] = {
         eveningcommand = 'Set the time to 18:00',
         nightcommand = 'Set the time to 23:00',
         blackoutcommand = 'Toggle blackout mode.',
+        envmenucommand = 'Open the time and weather menu.',
     },
 }
+
+Lang = Lang or Locale:new({
+    phrases = Translations,
+    warnOnMissing = true,
+})
