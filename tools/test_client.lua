@@ -122,6 +122,22 @@ check('resuming puts the weather back (the old version left the interior\'s weat
 check('resuming puts the clock back', called('NetworkOverrideClockTime'))
 check('the JC event names still work', net['JC-environmentsync:client:DisableSync'] ~= nil and net['vanta-weathersync:client:EnableSync'] ~= nil)
 
+-- ── character select pauses it; loading an existing character must resume it ──
+net['qb-weathersync:client:DisableSync']() -- vanta-multicharacter, when the character menu opens
+setWeather('THUNDER')
+calls = {}
+runOnce(weatherLoop)
+check('nothing applied during character select', not called('SetWeatherTypeOverTime'))
+net['Vanta:Client:OnPlayerLoaded']() -- an existing character spawns (no EnableSync from multicharacter)
+check('loading a character resumes the sync', exported.isSyncEnabled() == true)
+runOnce(weatherLoop)
+check('and the weather is applied', called('SetWeatherTypeOverTime', 'THUNDER'))
+GlobalState.vanta_weather.blackout = true
+bags.vanta_weather(nil, nil, GlobalState.vanta_weather)
+calls = {}
+runOnce(weatherLoop)
+check('and a blackout after that is applied', called('SetArtificialLightsState', true))
+
 -- ── rain fades out and is handed back ──
 setWeather('RAIN')
 for _ = 1, 80 do runOnce(weatherLoop) end

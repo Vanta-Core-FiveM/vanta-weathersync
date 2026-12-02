@@ -128,7 +128,7 @@ lua tools/test_client.lua
 
 They run the code against fake natives (108 server checks: the clock, glides, real time, weather changes,
 temperature, config checks, admin permissions, rate limits, commands, qb-weathersync events, exports and
-every language file; 19 client checks: clock prediction, glides, pausing and resuming, rain, temperature).
+every language file; 23 client checks: clock prediction, glides, pausing and resuming (including after character select), rain, temperature).
 
 ## Credits
 

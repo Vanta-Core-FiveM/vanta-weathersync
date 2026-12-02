@@ -182,6 +182,11 @@ for _, name in ipairs({ 'vanta-weathersync:client:EnableSync', 'qb-weathersync:c
     RegisterNetEvent(name, enable)
 end
 
+-- Character select pauses the sync and only resumes it for new characters, so (like qb-weathersync) it
+-- always resumes once a character is loaded into the world. Interiors that pause it again afterwards
+-- (houses, apartments) resume it themselves when the player leaves.
+RegisterNetEvent('Vanta:Client:OnPlayerLoaded', enable)
+
 -- ── Admin menu ─────────────────────────────────────────────────────────────
 
 local menuOpen = false
